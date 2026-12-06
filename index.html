@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NextLevel</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6d4aff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="NextLevel">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f5f3ff;--card:#fff;--tx:#1e1b3a;--mut:#6b6890;--pri:#6d4aff;--ok:#16a34a;--bad:#dc2626;--pend:#d97706;--bd:#e4e0fb}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#14122b;--card:#1f1c3d;--tx:#f1efff;--mut:#a9a5d1;--pri:#8f74ff;--ok:#4ade80;--bad:#f87171;--pend:#fbbf24;--bd:#34305f}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:16px 16px 40px;max-width:520px}
+h1{font-size:22px;margin:4px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.lvl{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.bar{height:10px;background:var(--bd);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--pri);border-radius:99px;transition:width .4s}
+.mut{color:var(--mut);font-size:13px}
+.stats{display:flex;gap:8px;margin-top:8px}
+.stats div{flex:1;background:var(--bg);border-radius:12px;padding:8px;text-align:center;font-size:12px;color:var(--mut)}
+.stats b{display:block;font-size:18px;color:var(--tx)}
+.row{display:flex;gap:8px}
+input{width:100%;padding:10px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);font-size:16px;margin-bottom:8px}
+button{font:inherit;border:0;border-radius:10px;padding:10px 14px;background:var(--pri);color:#fff;font-weight:600;cursor:pointer}
+button.g{background:var(--bg);color:var(--mut);border:1px solid var(--bd);padding:6px 10px;font-size:13px}
+.chips{display:flex;gap:6px;margin-bottom:12px}
+.chip{flex:1;text-align:center;padding:9px 4px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:13px;font-weight:600}
+.chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.chip.lock{opacity:.5}
+.tabs{display:flex;gap:4px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:4px;margin-bottom:12px}
+.tabs button{flex:1;background:transparent;color:var(--mut);padding:8px 4px;font-size:14px}
+.tabs button.on{background:var(--pri);color:#fff}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.tag{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.bad{background:color-mix(in srgb,var(--bad) 18%,transparent);color:var(--bad)}
+.pend{background:color-mix(in srgb,var(--pend) 18%,transparent);color:var(--pend)}
+.scale{position:relative;height:12px;background:var(--bd);border-radius:99px;margin:12px 0 6px}
+.scale .f{position:absolute;left:0;top:0;bottom:0;border-radius:99px}
+.scale .m{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--tx);border-radius:2px}
+.gr{display:flex;gap:6px;align-items:center;margin-top:8px}
+.gr input{margin:0;width:90px}
+.task{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.task:last-child{border:0}
+.task input{width:22px;height:22px;margin:0}
+.task span{flex:1}
+.task.d span{text-decoration:line-through;color:var(--mut)}
+.big{text-align:center;font-size:40px}
+</style>
+</head>
+<body>
+<h1>🎮 NextLevel</h1>
+<button id="inst" hidden style="width:100%;margin-bottom:12px">📲 Instalar app</button>
+<div id="iosdica" class="mut" hidden style="margin:0 4px 12px">📲 Para instalar no iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".</div>
+<div class="card" id="hud"></div>
+<div class="chips" id="years"></div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div>
+
+<script>window.onerror=function(m,u,l){document.body.insertAdjacentHTML("afterbegin","<pre style=\"color:red;white-space:pre-wrap\">Erro: "+m+" (linha "+l+")</pre>")};</script>
+<script>
+const KEY="escola-game-v2";
+let S={ano:1,concluidos:[],items:[],tasks:[]};
+let tab="missoes", confirmar=false;
+try{
+  const v2=localStorage.getItem(KEY);
+  if(v2)S=JSON.parse(v2);
+  else{const v1=JSON.parse(localStorage.getItem("escola-game-v1")||"[]");S.items=v1.map(i=>({...i,ano:1,materia:"Geral"}))}
+}catch(e){}
+S.mats=S.mats||[];S.tri=S.tri||1;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const num=s=>{const n=parseFloat(String(s).replace(",","."));return isNaN(n)?null:n};
+const fmt=n=>(Math.round(n*100)/100).toString().replace(".",",");
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"\u0026amp;","<":"\u0026lt;",">":"\u0026gt;",'"':"\u0026quot;"}[c]));
+const done=i=>i.nota!==null&&i.nota!==undefined;
+const hit=i=>done(i)&&i.nota>=i.meta;
+const xpOf=i=>!done(i)?0:hit(i)?100+(i.nota>=i.vale?50:0):20;
+const NOMES=["","1º ano","2º ano","3º ano"];
+const desbloq=a=>a===1||S.concluidos.includes(a-1);
+const formado=()=>S.concluidos.includes(3);
+
+function totalXP(){return S.items.reduce((a,i)=>a+xpOf(i),0)+S.tasks.filter(t=>t.done).length*30+S.concluidos.length*300}
+
+function render(){
+  const xp=totalXP(),lvl=Math.floor(xp/200)+1,cur=xp%200;
+  const its=S.items.filter(i=>i.ano===S.ano);
+  const ok=its.filter(hit).length,fin=its.filter(done).length;
+  $("hud").innerHTML=`<div class="lvl"><span>Nível ${lvl} ${formado()?"🎓":""}</span><span class="mut">${xp} XP</span></div>
+   <div class="bar"><i style="width:${cur/2}%"></i></div>
+   <div class="mut">${200-cur} XP para o nível ${lvl+1}</div>
+   <div class="stats"><div><b>${S.concluidos.length}/3</b>anos concluídos</div><div><b>${ok}/${fin}</b>metas do ano</div><div><b>${S.tasks.filter(t=>t.ano===S.ano&&!t.done).length}</b>tarefas</div></div>`;
+  $("years").innerHTML=[1,2,3].map(a=>{
+    const d=S.concluidos.includes(a),l=!desbloq(a);
+    return `<button class="chip ${S.ano===a?"on":""} ${l?"lock":""}" onclick="setAno(${a})">${d?"✅":l?"🔒":"📘"} ${NOMES[a]}</button>`}).join("");
+  $("tabs").innerHTML=[["missoes","🎯 Missões"],["boletim","📋 Boletim"],["tarefas","✅ Tarefas"]]
+    .map(([k,l])=>`<button class="${tab===k?"on":""}" onclick="setTab('${k}')">${l}</button>`).join("");
+  $("view").innerHTML=tab==="missoes"?vMissoes():tab==="boletim"?vBoletim():vTarefas();
+}
+function setAno(a){if(!desbloq(a))return;S.ano=a;confirmar=false;save();render()}
+function setTab(t){tab=t;confirmar=false;render()}
+
+function vMissoes(){
+  const its=S.items.map((i,idx)=>({i,idx})).filter(o=>o.i.ano===S.ano);
+  return `<div class="card"><b>Nova missão · ${NOMES[S.ano]}</b>
+   <input id="nome" placeholder="Ex.: Prova do 1º bimestre">
+   <input id="mat" placeholder="Matéria (ex.: Matemática)">
+   <div class="row"><input id="vale" inputmode="decimal" placeholder="Vale (4)"><input id="meta" inputmode="decimal" placeholder="Meta (2,5)"></div>
+   <button onclick="addItem()" style="width:100%">Adicionar missão</button></div>`+
+  (its.length?its.map(({i,idx})=>{
+    const st=!done(i)?["pend","⏳ Pendente"]:hit(i)?["ok","✅ Meta atingida"]:["bad","❌ Meta não atingida"];
+    const col=!done(i)?"var(--pri)":hit(i)?"var(--ok)":"var(--bad)";
+    const w=done(i)?Math.min(100,i.nota/i.vale*100):0,mp=Math.min(100,i.meta/i.vale*100);
+    return `<div class="card"><div class="top"><div><b>${esc(i.nome)}</b><div class="mut">${esc(i.materia)}</div></div><span class="tag ${st[0]}">${st[1]}</span></div>
+     <div class="scale"><div class="f" style="width:${w}%;background:${col}"></div><div class="m" style="left:${mp}%"></div></div>
+     <div class="mut">Vale ${fmt(i.vale)} · Meta ${fmt(i.meta)}${done(i)?` · Nota <b style="color:${col}">${fmt(i.nota)}</b> · +${xpOf(i)} XP`:""}</div>
+     <div class="gr">${done(i)?"":`<input id="n${idx}" inputmode="decimal" placeholder="Nota"><button onclick="setNota(${idx})">Lançar</button>`}
+     <button class="g" style="margin-left:auto" onclick="delItem(${idx})">Excluir</button></div></div>`}).join(""):
+   `<p class="mut" style="text-align:center">Nenhuma missão neste ano ainda.</p>`);
+}
+function addItem(){
+  const nome=$("nome").value.trim(),materia=$("mat").value.trim()||"Geral",vale=num($("vale").value),meta=num($("meta").value);
+  if(!nome||vale===null||meta===null||vale<=0||meta>vale)return;
+  S.items.push({nome,materia,vale,meta,nota:null,ano:S.ano});save();render();
+}
+function setNota(idx){const n=num($("n"+idx).value);if(n===null||n<0||n>S.items[idx].vale)return;S.items[idx].nota=n;save();render()}
+function delItem(idx){S.items.splice(idx,1);save();render()}
+
+const maxOf=t=>{const v=[t.a1m,t.a2m,t.nm].map(x=>num(x||""));return v.some(x=>x===null)?null:v.reduce((a,x)=>a+x,0)};
+const recN=t=>{const r=num(t.r||"");if(r===null)return null;const m=num(t.rm||"");return m?r*10/m:r};
+const prfOf=n=>{if(n===null)return null;const T=[[0,0],[0.1,0.1],[1,0.2],[2,0.3],[3,0.4],[4,0.5],[5,1],[6,1.5],[7,2],[8,2.5],[8.5,3],[9,3.5],[9.5,4]];let p=0;for(const[a,b]of T)if(n>=a)p=b;return p};
+function setRF(i,v){const n=num(v);S.mats[i].rf=(v.trim()===""||n===null||n<0||n>10)?"":String(n);save();render()}
+function recFinalHtml(m,idx,ma,prf,mf){
+  const res=mf===null?"":`<div class="top" style="margin-top:8px;align-items:center"><span class="mut">${fmt(ma)} + ${fmt(prf)} pts</span><span class="tag ${mf>=6-1e-9?"ok":"bad"}">Média final ${fmt(mf)} · ${mf>=6-1e-9?"Passou! 🎉":"Não passou!"}</span></div>`;
+  return `<div style="margin-top:12px;background:var(--bg);border-radius:12px;padding:10px"><b>Recuperação final</b><div class="mut">${ma===null?"Só vale quando os 3 trimestres estiverem completos e a média anual ficar abaixo de 6.":ma>=6-1e-9?"Não precisou: a média anual já é 6 ou mais.":"Média anual abaixo de 6. A nota de 0 a 10 vira 0 a 4 pontos, somados à média anual."}</div><div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="mut" style="flex:1">Rec. final (se precisou)</span><input inputmode="decimal" value="${esc(m.rf||"")}" placeholder="nota" onchange="setRF(${idx},this.value)" style="margin:0;width:68px;text-align:center;background:var(--card)"></div>${res}</div>`}
+const simples=t=>{const v=[t.a1,t.a2,t.n].map(x=>num(x||""));if(v.some(x=>x===null))return null;const s=v.reduce((a,x)=>a+x,0),r=recN(t);return r!==null?(s*3+r*7)/10:s};
+const EX={1:"Nota Diagnóstica",2:"Nota Fio Condutor",3:"Nota Diagnóstica"};
+/* Regras por ano. Ano 1 = regra atual. Anos 2 e 3 = provisórias (serão ajustadas). */
+const RULES={1:{extra:EX,media:simples,prov:false},2:{extra:EX,media:simples,prov:true},3:{extra:EX,media:simples,prov:true}};
+const ef=(t,ano)=>RULES[ano].media(t);
+function vBoletim(){
+  const R=RULES[S.ano];
+  const ms=S.mats.map((m,idx)=>({m,idx})).filter(o=>o.m.ano===S.ano);
+  let h=`<div class="card"><b>Nova matéria · ${NOMES[S.ano]}</b>
+   <input id="nm" placeholder="Ex.: Sociologia">
+   <button onclick="addMat()" style="width:100%">Adicionar matéria</button></div>`;
+  if(R.prov)h+=`<div class="mut" style="margin:0 4px 12px">⚠️ Regra de média provisória (média simples) para o ${NOMES[S.ano]}.</div>`;
+  if(!ms.length)h+=`<p class="mut" style="text-align:center">Adicione as matérias do ${NOMES[S.ano]} para montar o boletim.</p>`;
+  ms.forEach(({m,idx})=>{
+    const vals=[1,2,3].map(k=>ef(m.t[k],S.ano)).filter(x=>x!==null);
+    const an=vals.length?vals.reduce((a,x)=>a+x,0):null;const comp=vals.length===3;
+    const E=1e-9,ma=comp?an/3:null;const prf=ma!==null&&ma<6-E?prfOf(num(m.rf||"")):null;const mf=prf!==null?ma+prf:null;
+    const pass=comp&&(ma>=6-E||(mf!==null&&mf>=6-E));
+    const cls=an===null?"pend":comp?(pass?"ok":"bad"):(an>=18?"ok":"pend");
+    const verd=comp?fmt(ma)+(pass?" · Passou! 🎉":" · Não passou!"):"";
+    h+=`<div class="card"><b style="font-size:17px">${esc(m.nome)}</b>`;
+    [1,2,3].forEach(k=>{
+      const t=m.t[k],e=ef(t,S.ano);
+      const f=(key,l)=>`<div style="display:flex;align-items:center;gap:6px;margin-top:8px"><span class="mut" style="flex:1">${l}</span><input inputmode="decimal" value="${esc(t[key]||"")}" placeholder="nota" onchange="setN(${idx},${k},'${key}',this.value)" style="margin:0;width:68px;text-align:center;background:var(--card)"><span class="mut">/</span><input inputmode="decimal" value="${esc(t[key+"m"]||"")}" placeholder="valor" onchange="setN(${idx},${k},'${key}m',this.value)" style="margin:0;width:68px;text-align:center;background:var(--card)"></div>`;
+      h+=`<div style="margin-top:12px;background:var(--bg);border-radius:12px;padding:10px"><b>${k}º tri</b>
+       <div style="margin-top:2px">${f("a1","Nota AV1")}${f("a2","Nota AV2")}${f("n",R.extra[k])}<div style="margin-top:10px;padding-top:2px;border-top:1px dashed var(--bd)">${f("r","Nota da recuperação (se precisou)")}</div></div>
+       <div class="top" style="margin-top:6px;padding-top:6px;border-top:1px dashed var(--bd)"><span class="mut">Total do trimestre</span>
+       <span class="tag ${e===null?"pend":e>=6?"ok":"bad"}">${e===null?"faltam notas":fmt(e)+(maxOf(t)!==null&&recN(t)===null?"/"+fmt(maxOf(t)):"")+(recN(t)!==null?" (com recup.)":"")+(e>=6?" · Passou! 🎉":" · Não passou!")}</span></div></div>`;
+    });
+    h+=`<div class="top" style="margin-top:14px;padding-top:12px;border-top:2px solid var(--bd);align-items:center"><b>Média anual</b><span class="tag ${cls}">${an===null?"—":comp?verd:"Soma parcial: "+fmt(an)+" (precisa 18)"}</span></div>${recFinalHtml(m,idx,ma,prf,mf)}
+    <div class="gr"><button class="g" style="margin-left:auto" onclick="delMat(${idx})">Excluir matéria</button></div></div>`;
+  });
+  h+=`<div class="mut" style="margin:-4px 4px 12px">Trimestre = soma das 3 notas. Com recuperação: (trimestre × 3 + recuperação × 7) ÷ 10. Média anual = média dos 3 trimestres (precisa de 6).</div>`;
+  const concl=S.concluidos.includes(S.ano);
+  if(concl)h+=`<div class="card big">✅<div style="font-size:15px;font-weight:700">${NOMES[S.ano]} concluído!</div></div>`;
+  else if(confirmar)h+=`<div class="card"><b>Concluir o ${NOMES[S.ano]}?</b><div class="mut" style="margin:4px 0 10px">Você ganha +300 XP e libera o próximo ano.</div>
+    <div class="row"><button onclick="concluir()" style="flex:1">Sim, concluir</button><button class="g" onclick="confirmar=false;render()" style="flex:1">Cancelar</button></div></div>`;
+  else h+=`<button style="width:100%" onclick="confirmar=true;render()">🏁 Concluir ${NOMES[S.ano]}</button>`;
+  if(formado())h+=`<div class="card big" style="margin-top:12px">🎓<div style="font-size:15px;font-weight:700">Parabéns, você terminou o ensino médio!</div></div>`;
+  return h;
+}
+function addMat(){const nome=$("nm").value.trim();if(!nome)return;
+  S.mats.push({nome,ano:S.ano,t:{1:{},2:{},3:{}}});save();render()}
+function delMat(i){S.mats.splice(i,1);save();render()}
+function setN(i,tri,k,v){const n=num(v),t=S.mats[i].t[tri],isMax=k.endsWith("m");
+  let ok=!(v.trim()===""||n===null||n<0||n>10);
+  if(ok&&!isMax){const mx=num(t[k+"m"]||"");if(mx!==null&&n>mx)ok=false}
+  if(ok&&isMax&&n<=0)ok=false;
+  t[k]=ok?String(n):"";save();render()}
+function concluir(){
+  if(!S.concluidos.includes(S.ano))S.concluidos.push(S.ano);
+  confirmar=false;if(S.ano<3)S.ano++;save();render();
+}
+
+function vTarefas(){
+  const ts=S.tasks.map((t,idx)=>({t,idx})).filter(o=>o.t.ano===S.ano);
+  return `<div class="card"><b>Nova tarefa · ${NOMES[S.ano]}</b>
+   <input id="tt" placeholder="Ex.: Entregar trabalho de História">
+   <button onclick="addTask()" style="width:100%">Adicionar tarefa (+30 XP ao concluir)</button></div>
+   <div class="card">${ts.length?ts.map(({t,idx})=>`<div class="task ${t.done?"d":""}"><input type="checkbox" ${t.done?"checked":""} onchange="togTask(${idx})"><span>${esc(t.txt)}</span><button class="g" onclick="delTask(${idx})">✕</button></div>`).join(""):`<p class="mut" style="text-align:center;margin:0">Nenhuma tarefa neste ano.</p>`}</div>`;
+}
+function addTask(){const txt=$("tt").value.trim();if(!txt)return;S.tasks.push({txt,ano:S.ano,done:false});save();render()}
+function togTask(i){S.tasks[i].done=!S.tasks[i].done;save();render()}
+function delTask(i){S.tasks.splice(i,1);save();render()}
+render();
+</script>
+<script>
+let dp=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();dp=e;document.getElementById("inst").hidden=false});
+document.getElementById("inst").onclick=async()=>{if(!dp)return;dp.prompt();await dp.userChoice;dp=null;document.getElementById("inst").hidden=true};
+window.addEventListener("appinstalled",()=>{document.getElementById("inst").hidden=true});
+const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),stand=window.matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+if(ios&&!stand)document.getElementById("iosdica").hidden=false;
+if("serviceWorker" in navigator&&location.protocol!=="file:"){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
+</script>
+</body>
+</html>
